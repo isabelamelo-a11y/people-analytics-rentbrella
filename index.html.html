@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>People Analytics · Rentbrella</title>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --roxo:   #33268E;
+    --roxo2:  #4E44AC;
+    --amarelo:#FAC162;
+    --preto:  #26292E;
+    --menta:  #F2FFFB;
+    --agua:   #60DAB3;
+    --cinza:  #EEEEEE;
+    --branco: #FFFFFF;
+    --danger: #E05555;
+    --text:   #26292E;
+    --text2:  #6B7280;
+    --card:   #FFFFFF;
+    --border: #E5E7EB;
+    --bg:     #F4F3FA;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Montserrat', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* ── TOP BAR ── */
+  header {
+    background: var(--roxo);
+    color: #fff;
+    padding: 0 32px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: 0 2px 16px rgba(51,38,142,.3);
+  }
+  .logo { font-size: 18px; font-weight: 800; letter-spacing: -0.5px; }
+  .logo span { color: var(--amarelo); }
+  .header-right { display: flex; align-items: center; gap: 16px; }
+  .period-badge {
+    background: rgba(255,255,255,.15);
+    border: 1px solid rgba(255,255,255,.25);
+    border-radius: 6px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .import-btn {
+    background: var(--amarelo);
+    color: var(--preto);
+    border: none;
+    border-radius: 6px;
+    padding: 7px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    transition: opacity .15s;
+  }
+  .import-btn:hover { opacity: .85; }
+
+  /* ── TABS ── */
+  .tabs {
+    background: var(--roxo2);
+    display: flex;
+    gap: 2px;
+    padding: 0 32px;
+  }
+  .tab {
+    padding: 12px 22px;
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255,255,255,.6);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    transition: all .2s;
+    white-space: nowrap;
+  }
+  .tab.active { color: #fff; border-bottom-color: var(--amarelo); }
+  .tab:hover { color: #fff; }
+
+  /* ── LAYOUT ── */
+  .container { max-width: 1300px; margin: 0 auto; padding: 28px 24px; }
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* ── KPI CARDS ── */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 28px; }
+  .kpi {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 20px 22px;
+    border-left: 4px solid var(--roxo);
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+    position: relative;
+    overflow: hidden;
+  }
+  .kpi::after {
+    content: '';
+    position: absolute; right: -20px; top: -20px;
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: var(--kpi-accent, var(--roxo));
+    opacity: .06;
+  }
+  .kpi-label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 8px; }
+  .kpi-value { font-size: 32px; font-weight: 800; color: var(--kpi-accent, var(--roxo)); line-height: 1; }
+  .kpi-sub { font-size: 11px; color: var(--text2); margin-top: 6px; }
+  .kpi-delta { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; margin-top: 6px; }
+  .delta-up { background: #D1FAE5; color: #065F46; }
+  .delta-down { background: #FEE2E2; color: #991B1B; }
+  .delta-neu { background: #F3F4F6; color: #374151; }
+
+  /* ── CHARTS GRID ── */
+  .charts-grid { display: grid; gap: 20px; grid-template-columns: 1fr 1fr; margin-bottom: 28px; }
+  .charts-grid.three { grid-template-columns: 1fr 1fr 1fr; }
+  .charts-grid.single { grid-template-columns: 1fr; }
+  @media(max-width: 900px) { .charts-grid, .charts-grid.three { grid-template-columns: 1fr; } }
+
+  .chart-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 22px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.06);
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title { font-size: 13px; font-weight: 700; color: var(--text); margin-bottom: 4px; }
+  .chart-sub { font-size: 11px; color: var(--text2); margin-bottom: 16px; }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 300px; }
+
+  /* ── DATA TABLE ── */
+  .table-card { background: var(--card); border-radius: 12px; box-shadow: 0 1px 4px rgba(0,0,0,.06); overflow: hidden; margin-bottom: 20px; }
+  .table-header { padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border); }
+  .table-title { font-size: 13px; font-weight: 700; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { background: var(--roxo); color: #fff; padding: 10px 14px; text-align: left; font-weight: 600; font-size: 11px; letter-spacing: .3px; }
+  td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--menta); }
+  .badge { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 10px; font-weight: 700; }
+  .badge-verde { background: #D1FAE5; color: #065F46; }
+  .badge-amarelo { background: #FEF3C7; color: #92400E; }
+  .badge-vermelho { background: #FEE2E2; color: #991B1B; }
+  .badge-roxo { background: #EDE9FE; color: #5B21B6; }
+
+  /* ── INPUT PANEL ── */
+  .input-panel { background: var(--card); border-radius: 12px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 20px; }
+  .input-panel-title { font-size: 14px; font-weight: 700; margin-bottom: 18px; color: var(--roxo); display: flex; align-items: center; gap: 8px; }
+  .input-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field label { font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .4px; }
+  .field input, .field select {
+    border: 1.5px solid var(--border);
+    border-radius: 7px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 500;
+    color: var(--text);
+    outline: none;
+    transition: border .15s;
+  }
+  .field input:focus, .field select:focus { border-color: var(--roxo2); }
+  .btn-update {
+    margin-top: 18px;
+    background: var(--roxo);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 24px;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    font-family: 'Montserrat', sans-serif;
+    transition: background .15s;
+  }
+  .btn-update:hover { background: var(--roxo2); }
+  .btn-secondary {
+    margin-top: 18px; margin-left: 10px;
+    background: var(--cinza);
+    color: var(--preto);
+    border: none; border-radius: 8px;
+    padding: 10px 20px; font-size: 13px; font-weight: 700;
+    cursor: pointer; font-family: 'Montserrat', sans-serif;
+  }
+
+  /* ── SECTION TITLE ── */
+  .section-title { font-size: 20px; font-weight: 800; color: var(--roxo); margin-bottom: 6px; }
+  .section-desc { font-size: 12px; color: var(--text2); margin-bottom: 24px; }
+
+  /* ── MODAL ── */
+  .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5); z-index: 200; align-items: center; justify-content: center; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: #fff; border-radius: 14px; padding: 28px; width: 520px; max-width: 95vw; }
+  .modal h3 { font-size: 16px; font-weight: 800; margin-bottom: 8px; color: var(--roxo); }
+  .modal p { font-size: 12px; color: var(--text2); margin-bottom: 18px; line-height: 1.6; }
+  .modal-close { float: right; background: none; border: none; font-size: 20px; cursor: pointer; color: var(--text2); margin-top: -4px; }
+  .drop-zone {
+    border: 2px dashed var(--roxo2);
+    border-radius: 10px;
+    padding: 32px;
+    text-align: center;
+    cursor: pointer;
+    transition: background .15s;
+    margin-bottom: 16px;
+  }
+  .drop-zone:hover { background: var(--menta); }
+  .drop-zone p { font-size: 13px; color: var(--text2); margin-top: 8px; }
+  .drop-zone .icon { font-size: 32px; }
+  #csv-input { display: none; }
+
+  /* ── ENPS GAUGE ── */
+  .enps-display { display: flex; gap: 20px; align-items: stretch; flex-wrap: wrap; }
+  .enps-gauge { flex: 0 0 200px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .gauge-score { font-size: 56px; font-weight: 800; line-height: 1; }
+  .gauge-label { font-size: 12px; font-weight: 600; color: var(--text2); margin-top: 4px; }
+  .gauge-zone { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 99px; margin-top: 8px; }
+  .enps-breakdown { flex: 1; min-width: 200px; }
+  .enps-bar-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px; }
+  .enps-bar-label { width: 90px; font-weight: 600; }
+  .enps-bar-track { flex: 1; height: 12px; background: #F3F4F6; border-radius: 99px; overflow: hidden; }
+  .enps-bar-fill { height: 100%; border-radius: 99px; transition: width .6s ease; }
+  .enps-bar-pct { width: 36px; text-align: right; font-weight: 700; }
+
+  /* ── TREND INDICATOR ── */
+  .trend { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; margin-top: 4px; }
+  .trend-up { color: #059669; }
+  .trend-down { color: #DC2626; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">rent<span>brella</span> · People Analytics</div>
+  <div class="header-right">
+    <select class="period-badge" id="period-select" onchange="updateAllCharts()">
+      <option value="jan">Janeiro 2026</option>
+      <option value="fev">Fevereiro 2026</option>
+      <option value="mar">Março 2026</option>
+      <option value="abr" selected>Abril 2026</option>
+    </select>
+    <button class="import-btn" style="background:var(--agua);color:var(--preto)" onclick="loadSession()">📂 Carregar sessão</button>
+    <button class="import-btn" style="background:#4E44AC" onclick="saveSession()">💾 Salvar sessão</button>
+    <button class="import-btn" onclick="openModal()">⬆ Importar CSV</button>
+    <input type="file" id="session-input" accept=".json" style="display:none" onchange="handleLoadSession(event)">
+    <div id="save-toast" style="display:none;position:fixed;bottom:24px;right:24px;background:var(--roxo);color:#fff;padding:12px 22px;border-radius:10px;font-size:13px;font-weight:600;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.2)"></div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('headcount')">👥 Headcount & Custo</div>
+  <div class="tab" onclick="showTab('turnover')">🔄 Turnover</div>
+  <div class="tab" onclick="showTab('absenteismo')">📋 Absenteísmo</div>
+  <div class="tab" onclick="showTab('enps')">💬 eNPS & Clima</div>
+</div>
+
+<!-- ════════════════ HEADCOUNT ════════════════ -->
+<div id="tab-headcount" class="section active">
+<div class="container">
+  <div class="section-title">Headcount & Custo de Pessoal</div>
+  <div class="section-desc">Composição do time e evolução dos custos por regime e área</div>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--kpi-accent:var(--roxo)">
+      <div class="kpi-label">Total Colaboradores</div>
+      <div class="kpi-value" id="kpi-total">71</div>
+      <div class="kpi-sub">CLT + PJ + Estagiários</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:var(--roxo2)">
+      <div class="kpi-label">CLTs Ativos</div>
+      <div class="kpi-value" id="kpi-clt">16</div>
+      <div class="kpi-sub">Incl. almoxarife e engenheiros</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:var(--agua)">
+      <div class="kpi-label">PJ + Estagiários</div>
+      <div class="kpi-value" id="kpi-estag">55</div>
+      <div class="kpi-sub">SP (32) + CPDSC (7) + SENAI (15)</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:var(--amarelo)">
+      <div class="kpi-label">Custo Total Mensal</div>
+      <div class="kpi-value" id="kpi-custo">R$<span id="kpi-custo-val">—</span></div>
+      <div class="kpi-sub">Salários + encargos + benefícios</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:#059669">
+      <div class="kpi-label">Custo Médio CLT</div>
+      <div class="kpi-value" id="kpi-custo-clt">R$<span id="kpi-custo-clt-val">—</span></div>
+      <div class="kpi-sub">Por colaborador CLT</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:#7C3AED">
+      <div class="kpi-label">Custo Médio Estag.</div>
+      <div class="kpi-value" id="kpi-custo-estag">R$<span id="kpi-custo-estag-val">—</span></div>
+      <div class="kpi-sub">Por estagiário</div>
+    </div>
+  </div>
+
+  <div class="input-panel">
+    <div class="input-panel-title">✏️ Inserir / atualizar dados do mês</div>
+    <div class="input-grid">
+      <div class="field"><label>CLTs ativos</label><input type="number" id="in-clt" value="16" min="0"></div>
+      <div class="field"><label>PJ São Paulo</label><input type="number" id="in-est-sp" value="32" min="0"></div>
+      <div class="field"><label>PJ CPDSC</label><input type="number" id="in-est-cpdsc" value="7" min="0"></div>
+      <div class="field"><label>Estagiários Produção (SENAI)</label><input type="number" id="in-est-senai" value="15" min="0"></div>
+      <div class="field"><label>Custo folha CLT (R$)</label><input type="number" id="in-custo-clt" placeholder="Ex: 85000" min="0"></div>
+      <div class="field"><label>Custo PJ + bolsas estágio (R$)</label><input type="number" id="in-custo-est" placeholder="Ex: 27500" min="0"></div>
+      <div class="field"><label>Encargos e benefícios (R$)</label><input type="number" id="in-encargos" placeholder="Ex: 34000" min="0"></div>
+      <div class="field"><label>Novas admissões</label><input type="number" id="in-admissoes" value="0" min="0"></div>
+    </div>
+    <button class="btn-update" onclick="updateHeadcount()">Atualizar Dashboard</button>
+    <button class="btn-secondary" onclick="resetHeadcount()">Resetar</button>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Composição do Time por Vínculo</div>
+      <div class="chart-sub">Distribuição atual de colaboradores</div>
+      <div class="chart-wrap"><canvas id="chart-composicao"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Headcount por Local</div>
+      <div class="chart-sub">Distribuição geográfica</div>
+      <div class="chart-wrap"><canvas id="chart-local"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">Evolução do Custo de Pessoal</div>
+      <div class="chart-sub">Histórico mensal — edite os valores acima para atualizar</div>
+      <div class="chart-wrap tall"><canvas id="chart-custo-evolucao"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header"><div class="table-title">Breakdown de Headcount por Grupo</div></div>
+    <table>
+      <thead><tr><th>Grupo</th><th>Vínculo</th><th>Local</th><th>Qtd</th><th>% do Total</th></tr></thead>
+      <tbody id="hc-table-body"></tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════ TURNOVER ════════════════ -->
+<div id="tab-turnover" class="section">
+<div class="container">
+  <div class="section-title">Turnover</div>
+  <div class="section-desc">Taxa de rotatividade, motivos de saída e análise por regime</div>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--kpi-accent:var(--roxo)">
+      <div class="kpi-label">Turnover Geral</div>
+      <div class="kpi-value" id="kpi-turnover">0%</div>
+      <div class="kpi-sub">Voluntário + involuntário</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:#DC2626">
+      <div class="kpi-label">Turnover Voluntário</div>
+      <div class="kpi-value" id="kpi-turn-vol">0%</div>
+      <div class="kpi-sub">Iniciativa do colaborador</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:var(--amarelo)">
+      <div class="kpi-label">Desligamentos no Mês</div>
+      <div class="kpi-value" id="kpi-deslig">0</div>
+      <div class="kpi-sub">Total de saídas</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:var(--agua)">
+      <div class="kpi-label">Time-to-hire (médio)</div>
+      <div class="kpi-value" id="kpi-tth">— <span style="font-size:16px;font-weight:500">dias</span></div>
+      <div class="kpi-sub">Do briefing ao aceite</div>
+    </div>
+  </div>
+
+  <div class="input-panel">
+    <div class="input-panel-title">✏️ Registrar desligamentos do mês</div>
+    <div class="input-grid">
+      <div class="field"><label>Deslig. voluntários CLT</label><input type="number" id="in-vol-clt" value="0" min="0"></div>
+      <div class="field"><label>Deslig. involuntários CLT</label><input type="number" id="in-invol-clt" value="0" min="0"></div>
+      <div class="field"><label>Encerram. estágio</label><input type="number" id="in-enc-est" value="0" min="0"></div>
+      <div class="field"><label>Justa causa</label><input type="number" id="in-justa" value="0" min="0"></div>
+      <div class="field"><label>Time-to-hire (dias)</label><input type="number" id="in-tth" placeholder="Ex: 18" min="0"></div>
+    </div>
+    <div style="margin-top:16px">
+      <div class="field" style="max-width:400px">
+        <label>Principal motivo de saída (entrevistas de saída)</label>
+        <select id="in-motivo">
+          <option value="">— Selecione —</option>
+          <option value="salario">Salário / remuneração</option>
+          <option value="carreira">Falta de crescimento</option>
+          <option value="gestao">Relação c/ gestor</option>
+          <option value="cultura">Fit cultural</option>
+          <option value="pessoal">Motivo pessoal</option>
+          <option value="proposta">Proposta externa</option>
+          <option value="outro">Outro</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-update" onclick="updateTurnover()">Atualizar Dashboard</button>
+    <button class="btn-secondary" onclick="resetTurnover()">Resetar</button>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Turnover por Tipo</div>
+      <div class="chart-sub">Voluntário vs. involuntário</div>
+      <div class="chart-wrap"><canvas id="chart-turn-tipo"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Motivos de Saída</div>
+      <div class="chart-sub">Acumulado de entrevistas de saída</div>
+      <div class="chart-wrap"><canvas id="chart-motivos"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">Evolução do Turnover Mensal (%)</div>
+      <div class="chart-sub">Histórico — adicione os dados de cada mês para ver a tendência</div>
+      <div class="chart-wrap tall"><canvas id="chart-turn-evolucao"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════ ABSENTEÍSMO ════════════════ -->
+<div id="tab-absenteismo" class="section">
+<div class="container">
+  <div class="section-title">Absenteísmo & Atestados</div>
+  <div class="section-desc">Faltas, atestados médicos e afastamentos — somente colaboradores CLT</div>
+
+  <div class="kpi-grid">
+    <div class="kpi" style="--kpi-accent:var(--roxo)">
+      <div class="kpi-label">Taxa de Absenteísmo</div>
+      <div class="kpi-value" id="kpi-abst">0%</div>
+      <div class="kpi-sub">Dias perdidos / dias disponíveis</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:#DC2626">
+      <div class="kpi-label">Dias de Atestado</div>
+      <div class="kpi-value" id="kpi-dias-atst">0</div>
+      <div class="kpi-sub">Total no mês</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:var(--amarelo)">
+      <div class="kpi-label">Atestados Emitidos</div>
+      <div class="kpi-value" id="kpi-qtd-atst">0</div>
+      <div class="kpi-sub">Ocorrências no mês</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:var(--agua)">
+      <div class="kpi-label">Afastamentos INSS</div>
+      <div class="kpi-value" id="kpi-inss">0</div>
+      <div class="kpi-sub">Acima de 15 dias</div>
+    </div>
+    <div class="kpi" style="--kpi-accent:#7C3AED">
+      <div class="kpi-label">CATs Abertas</div>
+      <div class="kpi-value" id="kpi-cat">0</div>
+      <div class="kpi-sub">Comunicações de acidente</div>
+    </div>
+  </div>
+
+  <div class="input-panel">
+    <div class="input-panel-title">✏️ Registrar absenteísmo do mês</div>
+    <div class="input-grid">
+      <div class="field"><label>Total CLTs ativos</label><input type="number" id="in-abs-clt" value="16" min="1"></div>
+      <div class="field"><label>Dias úteis no mês</label><input type="number" id="in-dias-uteis" value="22" min="1"></div>
+      <div class="field"><label>Total dias de atestado</label><input type="number" id="in-dias-atst" value="0" min="0"></div>
+      <div class="field"><label>Qtd. atestados emitidos</label><input type="number" id="in-qtd-atst" value="0" min="0"></div>
+      <div class="field"><label>Faltas injustificadas (dias)</label><input type="number" id="in-faltas" value="0" min="0"></div>
+      <div class="field"><label>Afastamentos INSS (+15d)</label><input type="number" id="in-afast-inss" value="0" min="0"></div>
+      <div class="field"><label>CATs abertas</label><input type="number" id="in-cat" value="0" min="0"></div>
+    </div>
+    <button class="btn-update" onclick="updateAbsenteismo()">Atualizar Dashboard</button>
+    <button class="btn-secondary" onclick="resetAbsenteismo()">Resetar</button>
+  </div>
+
+  <div class="charts-grid three">
+    <div class="chart-card">
+      <div class="chart-title">Tipos de Ausência</div>
+      <div class="chart-sub">Distribuição em dias</div>
+      <div class="chart-wrap"><canvas id="chart-ausencias"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Média de Dias por Atestado</div>
+      <div class="chart-sub">Por colaborador CLT</div>
+      <div class="chart-wrap"><canvas id="chart-media-atst"></canvas></div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Ocorrências vs. Dias Perdidos</div>
+      <div class="chart-sub">Relação no mês</div>
+      <div class="chart-wrap"><canvas id="chart-oc-dias"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">Evolução Mensal do Absenteísmo (%)</div>
+      <div class="chart-sub">Histórico de taxa de absenteísmo</div>
+      <div class="chart-wrap tall"><canvas id="chart-abst-evolucao"></canvas></div>
+    </div>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════ eNPS ════════════════ -->
+<div id="tab-enps" class="section">
+<div class="container">
+  <div class="section-title">eNPS & Clima Organizacional</div>
+  <div class="section-desc">Employee Net Promoter Score — aplicado trimestralmente a todos os regimes</div>
+
+  <div class="input-panel">
+    <div class="input-panel-title">✏️ Inserir resultados da pesquisa</div>
+    <div class="input-grid">
+      <div class="field"><label>Total respondentes</label><input type="number" id="in-enps-total" value="0" min="0"></div>
+      <div class="field"><label>Promotores (9-10)</label><input type="number" id="in-promotores" value="0" min="0"></div>
+      <div class="field"><label>Neutros (7-8)</label><input type="number" id="in-neutros" value="0" min="0"></div>
+      <div class="field"><label>Detratores (0-6)</label><input type="number" id="in-detratores" value="0" min="0"></div>
+      <div class="field"><label>Área c/ melhor nota</label>
+        <select id="in-melhor-area">
+          <option value="">—</option>
+          <option>Engenharia</option><option>People</option><option>Operações</option>
+          <option>Comercial</option><option>Produção (PPL)</option><option>Administrativo</option>
+        </select>
+      </div>
+      <div class="field"><label>Área c/ pior nota</label>
+        <select id="in-pior-area">
+          <option value="">—</option>
+          <option>Engenharia</option><option>People</option><option>Operações</option>
+          <option>Comercial</option><option>Produção (PPL)</option><option>Administrativo</option>
+        </select>
+      </div>
+    </div>
+    <button class="btn-update" onclick="updateEnps()">Atualizar Dashboard</button>
+    <button class="btn-secondary" onclick="resetEnps()">Resetar</button>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <div class="chart-title">Score eNPS</div>
+      <div class="chart-sub">Promotores (%) − Detratores (%)</div>
+      <div style="padding: 10px 0">
+        <div class="enps-display">
+          <div class="enps-gauge">
+            <div class="gauge-score" id="enps-score" style="color:var(--roxo)">—</div>
+            <div class="gauge-label">eNPS Score</div>
+            <div class="gauge-zone" id="enps-zone" style="background:#F3F4F6;color:#374151">Sem dados</div>
+          </div>
+          <div class="enps-breakdown">
+            <div class="enps-bar-row">
+              <div class="enps-bar-label" style="color:#059669">Promotores</div>
+              <div class="enps-bar-track"><div class="enps-bar-fill" id="bar-prom" style="background:#60DAB3;width:0%"></div></div>
+              <div class="enps-bar-pct" id="pct-prom">0%</div>
+            </div>
+            <div class="enps-bar-row">
+              <div class="enps-bar-label" style="color:#D97706">Neutros</div>
+              <div class="enps-bar-track"><div class="enps-bar-fill" id="bar-neut" style="background:#FAC162;width:0%"></div></div>
+              <div class="enps-bar-pct" id="pct-neut">0%</div>
+            </div>
+            <div class="enps-bar-row">
+              <div class="enps-bar-label" style="color:#DC2626">Detratores</div>
+              <div class="enps-bar-track"><div class="enps-bar-fill" id="bar-detr" style="background:#E05555;width:0%"></div></div>
+              <div class="enps-bar-pct" id="pct-detr">0%</div>
+            </div>
+            <div style="margin-top:14px;font-size:11px;color:var(--text2);line-height:1.7">
+              <strong>Zonas de referência:</strong><br>
+              🟢 +50 = Excelente &nbsp;|&nbsp; 🟡 +25 = Bom<br>
+              🟠 0 = Zona de atenção &nbsp;|&nbsp; 🔴 Negativo = Crítico
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Distribuição de Respostas</div>
+      <div class="chart-sub">Promotores · Neutros · Detratores</div>
+      <div class="chart-wrap"><canvas id="chart-enps-dist"></canvas></div>
+    </div>
+    <div class="chart-card full">
+      <div class="chart-title">Evolução do eNPS por Trimestre</div>
+      <div class="chart-sub">Histórico de score — adicione cada trimestre para ver a tendência</div>
+      <div class="chart-wrap tall"><canvas id="chart-enps-evolucao"></canvas></div>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <div class="table-header"><div class="table-title">Plano de Ação — Detratores</div></div>
+    <table>
+      <thead><tr><th>Área</th><th>Qtd Detratores</th><th>Ação Proposta</th><th>Prazo</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>—</td><td>—</td><td>Preencha os dados da pesquisa acima</td><td>—</td><td><span class="badge badge-roxo">Aguardando dados</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</div>
+
+<!-- ════════════════ MODAL CSV ════════════════ -->
+<div class="modal-overlay" id="modal-csv">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal()">×</button>
+    <h3>Importar dados via CSV</h3>
+    <p>Faça o upload de um arquivo CSV com os dados do mês. O arquivo deve ter as colunas:<br>
+    <strong>indicador, valor, periodo</strong><br><br>
+    Exemplo: <code>turnover_voluntario, 2, abr-2025</code></p>
+    <div class="drop-zone" onclick="document.getElementById('csv-input').click()" id="drop-zone">
+      <div class="icon">📂</div>
+      <p>Clique para selecionar ou arraste o arquivo CSV aqui</p>
+    </div>
+    <input type="file" id="csv-input" accept=".csv" onchange="handleCSV(event)">
+    <div id="csv-feedback" style="font-size:12px;color:var(--text2);margin-top:8px"></div>
+    <div style="margin-top:16px;display:flex;gap:10px">
+      <button class="btn-update" onclick="closeModal()">Fechar</button>
+      <a id="csv-template" href="#" onclick="downloadTemplate(event)" style="align-self:center;font-size:12px;color:var(--roxo2);font-weight:600">⬇ Baixar template CSV</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────
+const state = {
+  hc: { clt:16, estSP:32, estCPDSC:7, estSENAI:15, custoCLT:0, custoEst:0, encargos:0, admissoes:0 },
+  turn: { volCLT:0, involCLT:0, encEst:0, justa:0, tth:null, motivos:{} },
+  abst: { clt:16, diasUteis:22, diasAtst:0, qtdAtst:0, faltas:0, afastINSS:0, cat:0 },
+  enps: { total:0, promotores:0, neutros:0, detratores:0 },
+  history: {
+    meses: ['Jan/26','Fev/26','Mar/26','Abr/26'],
+    custo: [0,0,0,0],
+    turnover: [0,0,0,0],
+    abst: [0,0,0,0],
+    enpsScore: [null,null,null,null]
+  }
+};
+
+// ── Charts ─────────────────────────────────────────
+const ROXO='#33268E', ROXO2='#4E44AC', AMARELO='#FAC162', AGUA='#60DAB3',
+      CINZA='#EEEEEE', DANGER='#E05555';
+
+let charts = {};
+
+function mkChart(id, config) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(ctx, config);
+  return charts[id];
+}
+
+const baseFont = { family:'Montserrat', size:11 };
+
+function initCharts() {
+  // Composição
+  mkChart('chart-composicao', { type:'doughnut', data:{
+    labels:['CLT','PJ São Paulo','PJ CPDSC','Estag. SENAI'],
+    datasets:[{data:[16,32,7,15], backgroundColor:[ROXO,ROXO2,AGUA,AMARELO], borderWidth:0}]
+  }, options:{plugins:{legend:{position:'bottom',labels:{font:baseFont,padding:12}},tooltip:{callbacks:{label:c=>`${c.label}: ${c.raw}`}}},cutout:'60%',responsive:true,maintainAspectRatio:false}});
+
+  // Local
+  mkChart('chart-local', { type:'bar', data:{
+    labels:['Matriz','SP/RJ/CB (campo)','CPDSC','Presídio (BH)','SENAI'],
+    datasets:[{label:'Colaboradores',data:[2,43,11,1,15],backgroundColor:[ROXO,ROXO2,DANGER,AGUA,AMARELO],borderRadius:6,borderSkipped:false}]
+  }, options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#F3F4F6'},ticks:{font:baseFont}},x:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  // Custo evolução
+  mkChart('chart-custo-evolucao', { type:'line', data:{
+    labels:state.history.meses,
+    datasets:[{label:'Custo Total (R$)',data:state.history.custo,borderColor:ROXO,backgroundColor:'rgba(51,38,142,.08)',fill:true,tension:.4,pointRadius:5,pointBackgroundColor:ROXO}]
+  }, options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#F3F4F6'},ticks:{font:baseFont,callback:v=>'R$'+v.toLocaleString('pt-BR')}},x:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  // Turnover tipo
+  mkChart('chart-turn-tipo', {type:'doughnut', data:{
+    labels:['Voluntário','Involuntário','Justa Causa','Enc. Estágio'],
+    datasets:[{data:[0,0,0,0],backgroundColor:[DANGER,AMARELO,ROXO,AGUA],borderWidth:0}]
+  }, options:{plugins:{legend:{position:'bottom',labels:{font:baseFont,padding:10}}},cutout:'55%',responsive:true,maintainAspectRatio:false}});
+
+  // Motivos
+  mkChart('chart-motivos', {type:'bar', data:{
+    labels:['Salário','Carreira','Gestão','Cultura','Pessoal','Proposta','Outro'],
+    datasets:[{label:'Ocorrências',data:[0,0,0,0,0,0,0],backgroundColor:ROXO2,borderRadius:4,borderSkipped:false}]
+  }, options:{indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{grid:{color:'#F3F4F6'},ticks:{font:baseFont}},y:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  // Turnover evolução
+  mkChart('chart-turn-evolucao', {type:'line', data:{
+    labels:state.history.meses,
+    datasets:[{label:'Turnover (%)',data:state.history.turnover,borderColor:DANGER,backgroundColor:'rgba(224,85,85,.08)',fill:true,tension:.4,pointRadius:5,pointBackgroundColor:DANGER}]
+  }, options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#F3F4F6'},ticks:{font:baseFont,callback:v=>v+'%'}},x:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  // Ausências
+  mkChart('chart-ausencias', {type:'doughnut', data:{
+    labels:['Atestados','Faltas injust.','Afastamento INSS'],
+    datasets:[{data:[0,0,0],backgroundColor:[ROXO,AMARELO,DANGER],borderWidth:0}]
+  }, options:{plugins:{legend:{position:'bottom',labels:{font:baseFont,padding:10}}},cutout:'55%',responsive:true,maintainAspectRatio:false}});
+
+  // Média atestado
+  mkChart('chart-media-atst', {type:'bar', data:{
+    labels:state.history.meses,
+    datasets:[{label:'Dias/colaborador',data:[0,0,0,0],backgroundColor:ROXO2,borderRadius:6,borderSkipped:false}]
+  }, options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#F3F4F6'},ticks:{font:baseFont}},x:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  // Oc vs dias
+  mkChart('chart-oc-dias', {type:'bar', data:{
+    labels:state.history.meses,
+    datasets:[
+      {label:'Ocorrências',data:[0,0,0,0],backgroundColor:AMARELO,borderRadius:4,borderSkipped:false},
+      {label:'Dias perdidos',data:[0,0,0,0],backgroundColor:ROXO,borderRadius:4,borderSkipped:false}
+    ]
+  }, options:{plugins:{legend:{position:'bottom',labels:{font:baseFont}}},scales:{y:{grid:{color:'#F3F4F6'},ticks:{font:baseFont}},x:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  // Abst evolução
+  mkChart('chart-abst-evolucao', {type:'line', data:{
+    labels:state.history.meses,
+    datasets:[{label:'Absenteísmo (%)',data:state.history.abst,borderColor:AMARELO,backgroundColor:'rgba(250,193,98,.1)',fill:true,tension:.4,pointRadius:5,pointBackgroundColor:AMARELO}]
+  }, options:{plugins:{legend:{display:false}},scales:{y:{grid:{color:'#F3F4F6'},ticks:{font:baseFont,callback:v=>v+'%'}},x:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  // eNPS dist
+  mkChart('chart-enps-dist', {type:'doughnut', data:{
+    labels:['Promotores','Neutros','Detratores'],
+    datasets:[{data:[0,0,0],backgroundColor:[AGUA,AMARELO,DANGER],borderWidth:0}]
+  }, options:{plugins:{legend:{position:'bottom',labels:{font:baseFont,padding:12}}},cutout:'55%',responsive:true,maintainAspectRatio:false}});
+
+  // eNPS evolução
+  mkChart('chart-enps-evolucao', {type:'line', data:{
+    labels:['Q2 2025','Q3 2025','Q4 2025','Q1 2026','Q2 2026'],
+    datasets:[{label:'eNPS',data:[null,null,null,null,null],borderColor:AGUA,backgroundColor:'rgba(96,218,179,.1)',fill:true,tension:.4,pointRadius:6,pointBackgroundColor:AGUA,spanGaps:false}]
+  }, options:{plugins:{legend:{display:false},annotation:{}},scales:{y:{min:-100,max:100,grid:{color:'#F3F4F6'},ticks:{font:baseFont}},x:{grid:{display:false},ticks:{font:baseFont}}},responsive:true,maintainAspectRatio:false}});
+
+  buildHCTable();
+}
+
+// ── Headcount ──────────────────────────────────────
+function updateHeadcount() {
+  const s = state.hc;
+  s.clt       = +document.getElementById('in-clt').value || 16;
+  s.estSP     = +document.getElementById('in-est-sp').value || 0;
+  s.estCPDSC  = +document.getElementById('in-est-cpdsc').value || 0;
+  s.estSENAI  = +document.getElementById('in-est-senai').value || 0;
+  s.custoCLT  = +document.getElementById('in-custo-clt').value || 0;
+  s.custoEst  = +document.getElementById('in-custo-est').value || 0;
+  s.encargos  = +document.getElementById('in-encargos').value || 0;
+  s.admissoes = +document.getElementById('in-admissoes').value || 0;
+
+  const estTotal = s.estSP + s.estCPDSC + s.estSENAI;
+  const total = s.clt + estTotal;
+  const custoTotal = s.custoCLT + s.custoEst + s.encargos;
+
+  document.getElementById('kpi-total').textContent = total;
+  document.getElementById('kpi-clt').textContent = s.clt;
+  document.getElementById('kpi-estag').textContent = estTotal;
+  document.getElementById('kpi-custo-val').textContent = custoTotal ? custoTotal.toLocaleString('pt-BR') : '—';
+  document.getElementById('kpi-custo-clt-val').textContent = (s.clt && s.custoCLT) ? Math.round((s.custoCLT+s.encargos)/s.clt).toLocaleString('pt-BR') : '—';
+  document.getElementById('kpi-custo-estag-val').textContent = (estTotal && s.custoEst) ? Math.round(s.custoEst/estTotal).toLocaleString('pt-BR') : '—';
+
+  // Update composição chart
+  charts['chart-composicao'].data.datasets[0].data = [s.clt, s.estSP, s.estCPDSC, s.estSENAI];
+  charts['chart-composicao'].update();
+
+  // Update custo history (last entry)
+  state.history.custo[3] = custoTotal;
+  charts['chart-custo-evolucao'].data.datasets[0].data = state.history.custo;
+  charts['chart-custo-evolucao'].update();
+
+  buildHCTable();
+}
+
+function resetHeadcount() {
+  ['in-custo-clt','in-custo-est','in-encargos'].forEach(id => document.getElementById(id).value='');
+  document.getElementById('in-admissoes').value=0;
+  updateHeadcount();
+}
+
+function buildHCTable() {
+  const s = state.hc;
+  const total = s.clt + s.estSP + s.estCPDSC + s.estSENAI;
+  const rows = [
+    ['Operadores de campo','CLT','SP, RJ e CB',11,'Docs via consultoria p/ clientes B2B'],
+    ['Auxiliar de faxina','CLT','Matriz',1,'—'],
+    ['Cozinheira / aux. faxina','CLT','CPDSC',1,'—'],
+    ['Engenheiros','CLT','CPDSC',2,'—'],
+    ['Almoxarife (supervisão PPL)','CLT','Presídio (BH)',1,'Supervisiona produção de guarda-chuvas'],
+    ['Estagiário Adm','Estagiário','Matriz',1,'—'],
+    ['Estagiários Produção (SENAI)','Estagiário','CPDSC',s.estSENAI,'A maioria vai 3 dias/semana'],
+    ['PJ São Paulo','PJ','Matriz',s.estSP,'—'],
+    ['PJ CPDSC','PJ','CPDSC',s.estCPDSC,'—'],
+  ];
+  const tbody = document.getElementById('hc-table-body');
+  tbody.innerHTML = rows.map(([grp,vinculo,local,qtd,obs])=>{
+    const pct = total ? ((qtd/total)*100).toFixed(1) : 0;
+    const badge = vinculo==='CLT' ? 'badge-roxo' : vinculo==='PJ' ? 'badge-amarelo' : 'badge-verde';
+    return `<tr><td>${grp}</td><td><span class="badge ${badge}">${vinculo}</span></td><td>${local}</td><td><strong>${qtd}</strong></td><td>${pct}%</td><td style="font-size:11px;color:#6B7280">${obs}</td></tr>`;
+  }).join('');
+}
+
+// ── Turnover ───────────────────────────────────────
+function updateTurnover() {
+  const s = state.turn;
+  s.volCLT  = +document.getElementById('in-vol-clt').value||0;
+  s.involCLT= +document.getElementById('in-invol-clt').value||0;
+  s.encEst  = +document.getElementById('in-enc-est').value||0;
+  s.justa   = +document.getElementById('in-justa').value||0;
+  s.tth     = document.getElementById('in-tth').value || null;
+  const motivo = document.getElementById('in-motivo').value;
+
+  const totalDeslig = s.volCLT + s.involCLT + s.justa;
+  const totalCLT = state.hc.clt || 16;
+  const taxaGeral = totalCLT ? ((totalDeslig/totalCLT)*100).toFixed(1) : 0;
+  const taxaVol   = totalCLT ? ((s.volCLT/totalCLT)*100).toFixed(1) : 0;
+
+  document.getElementById('kpi-turnover').textContent = taxaGeral+'%';
+  document.getElementById('kpi-turn-vol').textContent = taxaVol+'%';
+  document.getElementById('kpi-deslig').textContent = totalDeslig + s.encEst;
+  document.getElementById('kpi-tth').innerHTML = s.tth ? `${s.tth} <span style="font-size:16px;font-weight:500">dias</span>` : '— <span style="font-size:16px">dias</span>';
+
+  charts['chart-turn-tipo'].data.datasets[0].data = [s.volCLT, s.involCLT, s.justa, s.encEst];
+  charts['chart-turn-tipo'].update();
+
+  if (motivo) {
+    const labels = ['salario','carreira','gestao','cultura','pessoal','proposta','outro'];
+    s.motivos[motivo] = (s.motivos[motivo]||0)+1;
+    const data = labels.map(k => s.motivos[k]||0);
+    charts['chart-motivos'].data.datasets[0].data = data;
+    charts['chart-motivos'].update();
+  }
+
+  state.history.turnover[3] = parseFloat(taxaGeral);
+  charts['chart-turn-evolucao'].data.datasets[0].data = state.history.turnover;
+  charts['chart-turn-evolucao'].update();
+}
+
+function resetTurnover() {
+  ['in-vol-clt','in-invol-clt','in-enc-est','in-justa','in-tth'].forEach(id=>document.getElementById(id).value=0);
+  document.getElementById('in-motivo').value='';
+  state.turn.motivos={};
+  updateTurnover();
+}
+
+// ── Absenteísmo ────────────────────────────────────
+function updateAbsenteismo() {
+  const s = state.abst;
+  s.clt       = +document.getElementById('in-abs-clt').value||16;
+  s.diasUteis = +document.getElementById('in-dias-uteis').value||22;
+  s.diasAtst  = +document.getElementById('in-dias-atst').value||0;
+  s.qtdAtst   = +document.getElementById('in-qtd-atst').value||0;
+  s.faltas    = +document.getElementById('in-faltas').value||0;
+  s.afastINSS = +document.getElementById('in-afast-inss').value||0;
+  s.cat       = +document.getElementById('in-cat').value||0;
+
+  const diasDisp = s.clt * s.diasUteis;
+  const diasPerdidos = s.diasAtst + s.faltas;
+  const taxa = diasDisp ? ((diasPerdidos/diasDisp)*100).toFixed(2) : 0;
+
+  document.getElementById('kpi-abst').textContent = taxa+'%';
+  document.getElementById('kpi-dias-atst').textContent = s.diasAtst;
+  document.getElementById('kpi-qtd-atst').textContent = s.qtdAtst;
+  document.getElementById('kpi-inss').textContent = s.afastINSS;
+  document.getElementById('kpi-cat').textContent = s.cat;
+
+  charts['chart-ausencias'].data.datasets[0].data = [s.diasAtst, s.faltas, s.afastINSS];
+  charts['chart-ausencias'].update();
+
+  // Média dias/collab
+  const mediaHist = [...state.history.abst.slice(0,3), s.qtdAtst ? (s.diasAtst/s.qtdAtst).toFixed(1) : 0];
+  charts['chart-media-atst'].data.datasets[0].data = mediaHist;
+  charts['chart-media-atst'].update();
+
+  // Oc vs dias
+  const lastOc   = [...[0,0,0], s.qtdAtst];
+  const lastDias = [...[0,0,0], diasPerdidos];
+  charts['chart-oc-dias'].data.datasets[0].data = lastOc;
+  charts['chart-oc-dias'].data.datasets[1].data = lastDias;
+  charts['chart-oc-dias'].update();
+
+  state.history.abst[3] = parseFloat(taxa);
+  charts['chart-abst-evolucao'].data.datasets[0].data = state.history.abst;
+  charts['chart-abst-evolucao'].update();
+}
+
+function resetAbsenteismo() {
+  ['in-dias-atst','in-qtd-atst','in-faltas','in-afast-inss','in-cat'].forEach(id=>document.getElementById(id).value=0);
+  updateAbsenteismo();
+}
+
+// ── eNPS ───────────────────────────────────────────
+function updateEnps() {
+  const s = state.enps;
+  s.total      = +document.getElementById('in-enps-total').value||0;
+  s.promotores = +document.getElementById('in-promotores').value||0;
+  s.neutros    = +document.getElementById('in-neutros').value||0;
+  s.detratores = +document.getElementById('in-detratores').value||0;
+
+  if (!s.total) return;
+
+  const pProm = (s.promotores/s.total*100);
+  const pNeut = (s.neutros/s.total*100);
+  const pDetr = (s.detratores/s.total*100);
+  const score = Math.round(pProm - pDetr);
+
+  document.getElementById('enps-score').textContent = (score>0?'+':'')+score;
+  const scoreEl = document.getElementById('enps-score');
+  const zoneEl  = document.getElementById('enps-zone');
+  if (score >= 50) { scoreEl.style.color='#059669'; zoneEl.style.cssText='background:#D1FAE5;color:#065F46'; zoneEl.textContent='Excelente'; }
+  else if (score >= 25) { scoreEl.style.color='#60DAB3'; zoneEl.style.cssText='background:#D1FAE5;color:#065F46'; zoneEl.textContent='Bom'; }
+  else if (score >= 0)  { scoreEl.style.color='#D97706'; zoneEl.style.cssText='background:#FEF3C7;color:#92400E'; zoneEl.textContent='Zona de atenção'; }
+  else { scoreEl.style.color='#DC2626'; zoneEl.style.cssText='background:#FEE2E2;color:#991B1B'; zoneEl.textContent='Crítico'; }
+
+  document.getElementById('bar-prom').style.width = pProm+'%';
+  document.getElementById('bar-neut').style.width = pNeut+'%';
+  document.getElementById('bar-detr').style.width = pDetr+'%';
+  document.getElementById('pct-prom').textContent = pProm.toFixed(0)+'%';
+  document.getElementById('pct-neut').textContent = pNeut.toFixed(0)+'%';
+  document.getElementById('pct-detr').textContent = pDetr.toFixed(0)+'%';
+
+  charts['chart-enps-dist'].data.datasets[0].data = [s.promotores, s.neutros, s.detratores];
+  charts['chart-enps-dist'].update();
+
+  // Push to evolução (last Q)
+  const ev = charts['chart-enps-evolucao'].data.datasets[0].data;
+  ev[ev.length-1] = score;
+  charts['chart-enps-evolucao'].update();
+}
+
+function resetEnps() {
+  ['in-enps-total','in-promotores','in-neutros','in-detratores'].forEach(id=>document.getElementById(id).value=0);
+  document.getElementById('in-melhor-area').value='';
+  document.getElementById('in-pior-area').value='';
+  document.getElementById('enps-score').textContent='—';
+  document.getElementById('enps-zone').textContent='Sem dados';
+  document.getElementById('enps-zone').style.cssText='background:#F3F4F6;color:#374151';
+  ['bar-prom','bar-neut','bar-detr'].forEach(id=>document.getElementById(id).style.width='0%');
+  ['pct-prom','pct-neut','pct-detr'].forEach(id=>document.getElementById(id).textContent='0%');
+}
+
+// ── Tabs ───────────────────────────────────────────
+function showTab(tab) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+function updateAllCharts() {}
+
+// ── CSV ────────────────────────────────────────────
+function openModal() { document.getElementById('modal-csv').classList.add('open'); }
+function closeModal() { document.getElementById('modal-csv').classList.remove('open'); }
+
+function handleCSV(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.trim().split('\n').slice(1); // skip header
+    let count = 0;
+    lines.forEach(line => {
+      const [indicador, valor, periodo] = line.split(',').map(s=>s.trim());
+      if (!indicador || !valor) return;
+      const v = parseFloat(valor);
+      const el = document.getElementById('in-'+indicador.replace(/_/g,'-'));
+      if (el) { el.value = v; count++; }
+    });
+    document.getElementById('csv-feedback').textContent = `✅ ${count} campo(s) importado(s) com sucesso. Clique em "Atualizar Dashboard" na aba correspondente.`;
+  };
+  reader.readAsText(file);
+}
+
+function downloadTemplate(e) {
+  e.preventDefault();
+  const csv = `indicador,valor,periodo
+clt,16,abr-2025
+est-sp,32,abr-2025
+est-cpdsc,7,abr-2025
+est-senai,15,abr-2025
+custo-clt,85000,abr-2025
+custo-est,27500,abr-2025
+encargos,34000,abr-2025
+vol-clt,0,abr-2025
+invol-clt,0,abr-2025
+dias-atst,0,abr-2025
+qtd-atst,0,abr-2025
+faltas,0,abr-2025
+enps-total,0,abr-2025
+promotores,0,abr-2025
+neutros,0,abr-2025
+detratores,0,abr-2025`;
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download='template_people_analytics.csv'; a.click();
+}
+
+// Drag-drop
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e=>{e.preventDefault(); dz.style.background='#EDE9FE';});
+dz.addEventListener('dragleave', ()=>dz.style.background='');
+dz.addEventListener('drop', e=>{
+  e.preventDefault(); dz.style.background='';
+  const file = e.dataTransfer.files[0];
+  if (file) handleCSV({target:{files:[file]}});
+});
+
+// Close modal on overlay click
+document.getElementById('modal-csv').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+// ── Salvar / Carregar Sessão ───────────────────────
+function collectInputs() {
+  const ids = [
+    'in-clt','in-est-sp','in-est-cpdsc','in-est-senai',
+    'in-custo-clt','in-custo-est','in-encargos','in-admissoes',
+    'in-vol-clt','in-invol-clt','in-enc-est','in-justa','in-tth','in-motivo',
+    'in-abs-clt','in-dias-uteis','in-dias-atst','in-qtd-atst',
+    'in-faltas','in-afast-inss','in-cat',
+    'in-enps-total','in-promotores','in-neutros','in-detratores',
+    'in-melhor-area','in-pior-area'
+  ];
+  const inputs = {};
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) inputs[id] = el.value;
+  });
+  return inputs;
+}
+
+function restoreInputs(inputs) {
+  Object.entries(inputs).forEach(([id, val]) => {
+    const el = document.getElementById(id);
+    if (el) el.value = val;
+  });
+}
+
+function showToast(msg, color='var(--roxo)') {
+  const t = document.getElementById('save-toast');
+  t.textContent = msg;
+  t.style.background = color;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 3000);
+}
+
+function saveSession() {
+  const session = {
+    savedAt: new Date().toLocaleString('pt-BR'),
+    period: document.getElementById('period-select').value,
+    state: JSON.parse(JSON.stringify(state)),
+    inputs: collectInputs()
+  };
+  const blob = new Blob([JSON.stringify(session, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'people_analytics_sessao_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('✅ Sessão salva com sucesso!', '#059669');
+}
+
+function loadSession() {
+  document.getElementById('session-input').click();
+}
+
+function handleLoadSession(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const session = JSON.parse(e.target.result);
+
+      // Restore state
+      if (session.state) {
+        Object.assign(state.hc,   session.state.hc   || {});
+        Object.assign(state.turn, session.state.turn  || {});
+        Object.assign(state.abst, session.state.abst  || {});
+        Object.assign(state.enps, session.state.enps  || {});
+        if (session.state.history) Object.assign(state.history, session.state.history);
+      }
+
+      // Restore inputs
+      if (session.inputs) restoreInputs(session.inputs);
+
+      // Restore period
+      if (session.period) document.getElementById('period-select').value = session.period;
+
+      // Re-run all update functions to refresh charts and KPIs
+      updateHeadcount();
+      updateTurnover();
+      updateAbsenteismo();
+      updateEnps();
+
+      showToast('📂 Sessão de ' + (session.savedAt || 'data desconhecida') + ' carregada!', '#33268E');
+    } catch(err) {
+      showToast('❌ Erro ao carregar sessão. Verifique o arquivo.', '#DC2626');
+    }
+  };
+  reader.readAsText(file);
+  // Reset input so the same file can be loaded again
+  event.target.value = '';
+}
+
+// Auto-save reminder: warn before closing if there's data
+window.addEventListener('beforeunload', e => {
+  const hasData = state.hc.custoCLT > 0 || state.turn.volCLT > 0 ||
+                  state.abst.diasAtst > 0 || state.enps.total > 0;
+  if (hasData) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+
+// ── Init ───────────────────────────────────────────
+window.addEventListener('load', initCharts);
+</script>
+</body>
+</html>
